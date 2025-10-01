@@ -17,13 +17,7 @@ A comprehensive web application for scraping and managing case data from Indian 
 - **Responsive Design**: Mobile-friendly Bootstrap 5 interface
 - **Database Storage**: SQLite for persistent data
 
-## Screenshots
 
-### Dashboard
-![Dashboard](screenshots/dashboard.png)
-
-### Case Details
-![Case Details](screenshots/case-details.png)
 
 ## Tech Stack
 
@@ -46,7 +40,7 @@ DATABASE_PATH=database/database.db
 PDF_OUTPUT_DIR=generated_pdfs
 PORT=5000
 
-Security Considerations
+##Security Considerations
 
 Implement user authentication for production use
 Add CSRF protection for forms
@@ -56,7 +50,7 @@ Implement request rate limiting
 Regular security audits
 Keep dependencies updated
 
-Performance Optimization
+##Performance Optimization
 
 Use database indexing for faster queries
 Implement caching for frequently accessed data
@@ -64,7 +58,7 @@ Optimize Selenium wait times
 Use connection pooling
 Minimize DOM parsing operations
 
-Acknowledgments
+##Acknowledgments
 
 eCourts India for providing public access to court data
 Flask framework and documentation
@@ -72,19 +66,19 @@ Bootstrap team for the UI framework
 Selenium and BeautifulSoup communities
 All contributors to this project
 
-Support
+##Support
 Documentation
 Full documentation available at: docs/README.md
 Issues
 Report bugs or request features: GitHub Issues
 Contact
 
-Author: Your Name
-Email: your.email@example.com
-GitHub: @yourusername
-LinkedIn: Your Profile
+##Author: Shreyash Patil
+Email: shreyashpatil530@gmail.com
+GitHub: https://github.com/ShreyashPatil530
+LinkedIn: https://www.linkedin.com/in/shreyash-patil-ba921737b/
 
-Changelog
+##Changelog
 See CHANGELOG.md for version history
 Project Status
 Version: 1.0.0
