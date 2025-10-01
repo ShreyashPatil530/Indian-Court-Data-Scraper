@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Court Data Scraper</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .navbar {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border: none;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        .form-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+        
+        .btn {
+            border-radius: 5px;
+            font-weight: 500;
+            padding: 8px 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        .table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        footer {
+            margin-top: auto;
+            box-shadow: 0 -2px 4px rgba(0,0,0,0.05);
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        #caseDetails {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+        
+        @media (max-width: 768px) {
+            .btn {
+                margin-bottom: 10px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-dark bg-primary">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-gavel me-2"></i>Indian Court Data Scraper
+            </span>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Search Form Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-search me-2"></i>Search Case</h5>
+            </div>
+            <div class="card-body">
+                <form id="searchForm">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <label for="courtType" class="form-label">Court Type</label>
+                            <select class="form-select" id="courtType" required>
+                                <option value="high">High Court</option>
+                                <option value="district">District Court</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="caseType" class="form-label">Case Type</label>
+                            <select class="form-select" id="caseType" required>
+                                <option value="">Select Type</option>
+                                <option value="civil">Civil Case</option>
+                                <option value="criminal">Criminal Case</option>
+                                <option value="writ">Writ Petition</option>
+                                <option value="appeal">Appeal</option>
+                                <option value="execution">Execution Petition</option>
+                                <option value="misc">Miscellaneous</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="caseNumber" class="form-label">Case Number</label>
+                            <input type="text" class="form-control" id="caseNumber" placeholder="e.g., 123" required>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <label for="year" class="form-label">Year</label>
+                            <input type="number" class="form-control" id="year" min="2000" max="2025" value="2024" required>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search me-2"></i>Search Case
+                        </button>
+                        <button type="button" class="btn btn-success" id="downloadCauselist">
+                            <i class="fas fa-download me-2"></i>Download Causelist
+                        </button>
+                        <button type="button" class="btn btn-info text-white" id="viewHistory">
+                            <i class="fas fa-history me-2"></i>View History
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="text-center my-4" style="display: none;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2">Fetching case details from eCourts portal...</p>
+        </div>
+
+        <!-- Error Alert -->
+        <div id="errorAlert" class="alert alert-danger alert-dismissible fade show" role="alert" style="display: none;">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span id="errorMessage"></span>
+            <button type="button" class="btn-close" onclick="document.getElementById('errorAlert').style.display='none'"></button>
+        </div>
+
+        <!-- Success Alert -->
+        <div id="successAlert" class="alert alert-success alert-dismissible fade show" role="alert" style="display: none;">
+            <i class="fas fa-check-circle me-2"></i>
+            <span id="successMessage"></span>
+            <button type="button" class="btn-close" onclick="document.getElementById('successAlert').style.display='none'"></button>
+        </div>
+
+        <!-- Case Details Card -->
+        <div id="caseDetails" class="card shadow-sm mb-4" style="display: none;">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center flex-wrap">
+                <h5 class="mb-0"><i class="fas fa-file-alt me-2"></i>Case Details</h5>
+                <div class="d-flex gap-2 mt-2 mt-md-0">
+                    <button class="btn btn-light btn-sm" id="downloadPdfBtn">
+                        <i class="fas fa-file-pdf me-1"></i>Download PDF
+                    </button>
+                    <button class="btn btn-warning btn-sm" id="exportExcelBtn">
+                        <i class="fas fa-file-excel me-1"></i>Export Excel
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Case Information Row -->
+                <div class="row">
+                    <div class="col-md-6 mb-4">
+                        <h6 class="text-primary border-bottom pb-2">
+                            <i class="fas fa-hashtag me-2"></i>Case Information
+                        </h6>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th width="40%">Case Number:</th>
+                                    <td id="detailCaseNumber">-</td>
+                                </tr>
+                                <tr>
+                                    <th>Court Type:</th>
+                                    <td id="detailCourtType">-</td>
+                                </tr>
+                                <tr>
+                                    <th>Filing Date:</th>
+                                    <td id="detailFilingDate">-</td>
+                                </tr>
+                                <tr>
+                                    <th>Next Hearing:</th>
+                                    <td id="detailNextHearing" class="fw-bold text-danger">-</td>
+                                </tr>
+                                <tr>
+                                    <th>Status:</th>
+                                    <td><span id="detailStatus" class="badge bg-info">-</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="col-md-6 mb-4">
+                        <h6 class="text-primary border-bottom pb-2">
+                            <i class="fas fa-users me-2"></i>Parties Involved
+                        </h6>
+                        <table class="table table-sm table-bordered">
+                            <tbody>
+                                <tr>
+                                    <th width="40%">Petitioner:</th>
+                                    <td id="detailPetitioner" class="text-primary fw-bold">-</td>
+                                </tr>
+                                <tr>
+                                    <th>Respondent:</th>
+                                    <td id="detailRespondent" class="text-danger fw-bold">-</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="alert alert-info mt-3" role="alert">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <small>All dates are in DD/MM/YYYY format</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Case History Section -->
+                <div class="mt-4">
+                    <h6 class="text-primary border-bottom pb-2">
+                        <i class="fas fa-history me-2"></i>Case History Timeline
+                    </h6>
+                    <div id="caseHistory" class="table-responsive">
+                        <table class="table table-sm table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="20%">Date</th>
+                                    <th>Event Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="caseHistoryBody">
+                                <tr>
+                                    <td colspan="2" class="text-center text-muted">No history available</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Orders Section -->
+                <div class="mt-4">
+                    <h6 class="text-primary border-bottom pb-2">
+                        <i class="fas fa-file-contract me-2"></i>Orders & Judgments
+                    </h6>
+                    <div id="ordersSection" class="table-responsive">
+                        <table class="table table-sm table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th width="15%">Date</th>
+                                    <th>Order Description</th>
+                                    <th width="15%" class="text-center">PDF</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersBody">
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">No orders available</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Causelist Modal -->
+        <div class="modal fade" id="causelistModal" tabindex="-1" aria-labelledby="causelistModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title" id="causelistModalLabel">
+                            <i class="fas fa-list me-2"></i>Daily Cause List
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-calendar-alt me-2"></i>
+                            <strong>Date:</strong> <span id="causelistDate"></span> | 
+                            <strong>Court:</strong> <span id="causelistCourtName"></span>
+                        </div>
+                        <div id="causelistContent" class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th width="8%">Sr. No</th>
+                                        <th width="25%">Case Number</th>
+                                        <th width="47%">Parties</th>
+                                        <th width="20%">Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="causelistTableBody">
+                                    <tr>
+                                        <td colspan="4" class="text-center">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" id="printCauselistBtn">
+                            <i class="fas fa-print me-1"></i>Print
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Modal -->
+        <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content">
+                    <div class="modal-header bg-info text-white">
+                        <h5 class="modal-title" id="historyModalLabel">
+                            <i class="fas fa-history me-2"></i>Search History
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="historyContent" class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th width="20%">Date & Time</th>
+                                        <th width="15%">Court</th>
+                                        <th width="15%">Case Type</th>
+                                        <th width="25%">Case Number</th>
+                                        <th width="10%">Year</th>
+                                        <th width="15%">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyTableBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center">Loading history...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" id="clearHistoryBtn">
+                            <i class="fas fa-trash me-1"></i>Clear History
+                        </button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-light text-center py-3 mt-5">
+        <div class="container">
+            <p class="mb-0 text-muted">
+                &copy; 2025 Indian Court Data Scraper. All rights reserved. | 
+                <a href="#" class="text-decoration-none">Privacy Policy</a> | 
+                <a href="#" class="text-decoration-none">Terms of Service</a>
+            </p>
+            <small class="text-muted">Powered by eCourts API</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentCaseData = null;
+
+        // Search Form Submit Handler
+        document.getElementById('searchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const courtType = document.getElementById('courtType').value;
+            const caseType = document.getElementById('caseType').value;
+            const caseNumber = document.getElementById('caseNumber').value;
+            const year = document.getElementById('year').value;
+
+            // Validation
+            if (!caseType || !caseNumber || !year) {
+                showError('Please fill all required fields');
+                return;
+            }
+
+            // Show loading, hide previous results
+            document.getElementById('loadingSpinner').style.display = 'block';
+            document.getElementById('caseDetails').style.display = 'none';
+            document.getElementById('errorAlert').style.display = 'none';
+            document.getElementById('successAlert').style.display = 'none';
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        court_type: courtType,
+                        case_type: caseType,
+                        case_number: caseNumber,
+                        year: parseInt(year)
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    currentCaseData = data.data;
+                    displayCaseDetails(data.data);
+                    showSuccess('Case details fetched successfully!');
+                } else {
+                    showError(data.error || 'Failed to fetch case details. Please try again.');
+                }
+            } catch (error) {
+                showError('Network error: Unable to connect to server. ' + error.message);
+            } finally {
+                document.getElementById('loadingSpinner').style.display = 'none';
+            }
+        });
+
+        // Display Case Details Function
+        function displayCaseDetails(data) {
+            // Basic Information
+            document.getElementById('detailCaseNumber').textContent = data.case_number || 'N/A';
+            document.getElementById('detailCourtType').textContent = (data.court_type || '').toUpperCase();
+            document.getElementById('detailFilingDate').textContent = data.filing_date || 'N/A';
+            document.getElementById('detailNextHearing').textContent = data.next_hearing_date || 'N/A';
+            
+            // Status Badge
+            const statusBadge = document.getElementById('detailStatus');
+            statusBadge.textContent = data.status || 'N/A';
+            statusBadge.className = 'badge bg-' + getStatusColor(data.status);
+            
+            // Parties
+            document.getElementById('detailPetitioner').textContent = data.parties?.petitioner || 'N/A';
+            document.getElementById('detailRespondent').textContent = data.parties?.respondent || 'N/A';
+
+            // Case History
+            const historyBody = document.getElementById('caseHistoryBody');
+            historyBody.innerHTML = '';
+            
+            if (data.case_history && data.case_history.length > 0) {
+                data.case_history.forEach(event => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><span class="badge bg-secondary">${event.date || 'N/A'}</span></td>
+                        <td>${event.event || 'N/A'}</td>
+                    `;
+                    historyBody.appendChild(row);
+                });
+            } else {
+                historyBody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">No case history available</td></tr>';
+            }
+
+            // Orders
+            const ordersBody = document.getElementById('ordersBody');
+            ordersBody.innerHTML = '';
+            
+            if (data.orders && data.orders.length > 0) {
+                data.orders.forEach(order => {
+                    const pdfIcon = order.pdf_available ? 
+                        '<a href="#" class="text-danger"><i class="fas fa-file-pdf fa-lg"></i></a>' : 
+                        '<span class="text-muted">N/A</span>';
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><span class="badge bg-secondary">${order.date || 'N/A'}</span></td>
+                        <td>${order.order || 'N/A'}</td>
+                        <td class="text-center">${pdfIcon}</td>
+                    `;
+                    ordersBody.appendChild(row);
+                });
+            } else {
+                ordersBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted">No orders available</td></tr>';
+            }
+
+            // Show case details card
+            document.getElementById('caseDetails').style.display = 'block';
+            
+            // Scroll to case details
+            document.getElementById('caseDetails').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Get status color for badge
+        function getStatusColor(status) {
+            const statusLower = (status || '').toLowerCase();
+            if (statusLower.includes('pending')) return 'warning';
+            if (statusLower.includes('disposed') || statusLower.includes('closed')) return 'success';
+            if (statusLower.includes('trial')) return 'info';
+            return 'secondary';
+        }
+
+        // Download PDF Handler
+        document.getElementById('downloadPdfBtn').addEventListener('click', async () => {
+            if (!currentCaseData) {
+                showError('No case data available to download');
+                return;
+            }
+
+            try {
+                const response = await fetch('/download_pdf', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        case_data: currentCaseData
+                    })
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `case_${currentCaseData.case_number.replace(/\//g, '_')}.pdf`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    window.URL.revokeObjectURL(url);
+                    showSuccess('PDF downloaded successfully!');
+                } else {
+                    showError('Failed to generate PDF');
+                }
+            } catch (error) {
+                showError('Error downloading PDF: ' + error.message);
+            }
+        });
+
+        // Download Causelist Handler
+        document.getElementById('downloadCauselist').addEventListener('click', async () => {
+            const courtType = document.getElementById('courtType').value;
+            const today = new Date().toISOString().split('T')[0];
+
+            try {
+                const response = await fetch('/download_causelist', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        court_type: courtType,
+                        date: today
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    displayCauselist(data.data);
+                    const modal = new bootstrap.Modal(document.getElementById('causelistModal'));
+                    modal.show();
+                } else {
+                    showError(data.error || 'Failed to fetch causelist');
+                }
+            } catch (error) {
+                showError('Error fetching causelist: ' + error.message);
+            }
+        });
+
+        // Display Causelist Function
+        function displayCauselist(data) {
+            document.getElementById('causelistDate').textContent = data.date || new Date().toLocaleDateString();
+            document.getElementById('causelistCourtName').textContent = data.court_name || 'N/A';
+            
+            const tableBody = document.getElementById('causelistTableBody');
+            tableBody.innerHTML = '';
+            
+            if (data.cases && data.cases.length > 0) {
+                data.cases.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="text-center">${item.sr_no || '-'}</td>
+                        <td><strong>${item.case_number || 'N/A'}</strong></td>
+                        <td>${item.parties || 'N/A'}</td>
+                        <td><span class="badge bg-primary">${item.time || 'N/A'}</span></td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">No cases scheduled for today</td></tr>';
+            }
+        }
+
+        // Print Causelist
+        document.getElementById('printCauselistBtn').addEventListener('click', () => {
+            window.print();
+        });
+
+        // View History Handler
+        document.getElementById('viewHistory').addEventListener('click', async () => {
+            try {
+                const response = await fetch('/history');
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    displayHistory(data.history);
+                    const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+                    modal.show();
+                } else {
+                    showError(data.error || 'Failed to fetch history');
+                }
+            } catch (error) {
+                showError('Error fetching history: ' + error.message);
+            }
+        });
+
+        // Display History Function
+        function displayHistory(history) {
+            const tableBody = document.getElementById('historyTableBody');
+            tableBody.innerHTML = '';
+            
+            if (history && history.length > 0) {
+                history.forEach(item => {
+                    const row = document.createElement('tr');
+                    const date = new Date(item.query_date).toLocaleString();
+                    row.innerHTML = `
+                        <td>${date}</td>
+                        <td><span class="badge bg-primary">${(item.court_type || '').toUpperCase()}</span></td>
+                        <td>${item.case_type || 'N/A'}</td>
+                        <td><strong>${item.case_number || 'N/A'}</strong></td>
+                        <td>${item.year || 'N/A'}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" onclick="reloadCase('${item.case_type}', '${item.case_number}', ${item.year}, '${item.court_type}')">
+                                <i class="fas fa-redo"></i> Reload
+                            </button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">No search history found</td></tr>';
+            }
+        }
+
+        // Reload Case from History
+        function reloadCase(caseType, caseNumber, year, courtType) {
+            document.getElementById('courtType').value = courtType;
+            document.getElementById('caseType').value = caseType;
+            document.getElementById('caseNumber').value = caseNumber;
+            document.getElementById('year').value = year;
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('historyModal'));
+            modal.hide();
+            
+            // Trigger search
+            document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+        }
+
+        // Show Error Alert
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorAlert').style.display = 'block';
+            document.getElementById('successAlert').style.display = 'none';
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                document.getElementById('errorAlert').style.display = 'none';
+            }, 5000);
+        }
+
+        // Show Success Alert
+        function showSuccess(message) {
+            document.getElementById('successMessage').textContent = message;
+            document.getElementById('successAlert').style.display = 'block';
+            document.getElementById('errorAlert').style.display = 'none';
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                document.getElementById('successAlert').style.display = 'none';
+            }, 3000);
+        }
+
+        // Set current year as default
+        document.addEventListener('DOMContentLoaded', () => {
+            const currentYear = new Date().getFullYear();
+            document.getElementById('year').value = currentYear;
+            document.getElementById('year').max = currentYear;
+        });
+    </script>
+</body>
+</html>
